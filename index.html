@@ -1,0 +1,1841 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ecentia · Metodología de Trabajo 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --purple: #9036c9;
+        --purple-light: #b05ee0;
+        --purple-bright: #c278f0;
+        --purple-dim: rgba(144, 54, 201, 0.16);
+        --purple-glow: rgba(144, 54, 201, 0.48);
+        --bg: #000;
+        --surface2: #0f0f0f;
+        --border: rgba(255, 255, 255, 0.07);
+        --border-p: rgba(144, 54, 201, 0.28);
+        --muted: rgba(255, 255, 255, 0.48);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        background: var(--bg);
+        color: #fff;
+        font-family: "DM Sans", sans-serif;
+        overflow: hidden;
+        height: 100%;
+        width: 100%;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: "Syne", sans-serif;
+      }
+
+      /* GRAIN */
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        pointer-events: none;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+        opacity: 0.5;
+      }
+
+      /* GRID */
+      .grid-lines {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+          linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.016) 1px,
+            transparent 1px
+          );
+        background-size: 72px 72px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* PROGRESS BAR */
+      #progress-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--purple), var(--purple-bright));
+        transition: width 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 300;
+        box-shadow: 0 0 14px var(--purple-glow);
+      }
+
+      /* SLIDER */
+      #slider {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(28px);
+        transition:
+          opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+          transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        will-change: opacity, transform;
+      }
+      .slide.active {
+        opacity: 1;
+        pointer-events: all;
+        transform: translateY(0);
+      }
+      .slide.exit-up {
+        opacity: 0;
+        transform: translateY(-28px) !important;
+        pointer-events: none;
+      }
+      .slide.exit-dn {
+        opacity: 0;
+        transform: translateY(28px) !important;
+        pointer-events: none;
+      }
+
+      /* HEADER — logo grande, más alto */
+      .slide-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 2.5rem;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(14px);
+        position: relative;
+        z-index: 10;
+        min-height: 76px;
+      }
+      .logo-img {
+        height: 58px;
+        width: auto;
+        object-fit: contain;
+      }
+      .logo-fallback {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 2rem;
+        letter-spacing: -0.035em;
+        color: #fff;
+        line-height: 1;
+      }
+      .logo-fallback span {
+        color: var(--purple-bright);
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .slide-count {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--muted);
+        letter-spacing: 0.14em;
+      }
+      .slide-tag {
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--purple-bright);
+        padding: 0.28rem 0.75rem;
+        border: 1px solid rgba(144, 54, 201, 0.28);
+        border-radius: 100px;
+        background: rgba(144, 54, 201, 0.08);
+      }
+
+      /* SLIDE BODY */
+      .slide-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1.8rem 3rem;
+        position: relative;
+        overflow: hidden;
+      }
+      .cz {
+        position: relative;
+        z-index: 2;
+      }
+
+      /* GLOW */
+      .glow {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(110px);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* BOTTOM NAV */
+      #nav {
+        position: fixed;
+        bottom: 1.6rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        z-index: 100;
+      }
+      .nav-btn {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: rgba(8, 8, 8, 0.92);
+        backdrop-filter: blur(8px);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.15s,
+          box-shadow 0.2s;
+        color: var(--muted);
+      }
+      .nav-btn:hover {
+        border-color: var(--purple);
+        color: #fff;
+        background: rgba(144, 54, 201, 0.18);
+        transform: scale(1.1);
+        box-shadow: 0 0 18px rgba(144, 54, 201, 0.3);
+      }
+      .nav-btn:active {
+        transform: scale(0.93);
+      }
+
+      .dot-nav {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+        transition:
+          background 0.3s,
+          transform 0.3s,
+          box-shadow 0.3s;
+      }
+      .dot.active {
+        background: var(--purple);
+        transform: scale(1.5);
+        box-shadow: 0 0 10px var(--purple-glow);
+      }
+
+      .kbd-hint {
+        position: fixed;
+        bottom: 1.1rem;
+        right: 1.8rem;
+        font-size: 0.63rem;
+        color: rgba(255, 255, 255, 0.16);
+        letter-spacing: 0.13em;
+        pointer-events: none;
+        z-index: 100;
+      }
+
+      /* ═══════ ANIMATIONS ═══════ */
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(22px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          opacity: 0.35;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.65;
+          transform: scale(1.07);
+        }
+      }
+      @keyframes shimmer {
+        0% {
+          background-position: -200% center;
+        }
+        100% {
+          background-position: 200% center;
+        }
+      }
+      @keyframes glowPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(144, 54, 201, 0);
+        }
+        50% {
+          box-shadow: 0 0 22px 3px rgba(144, 54, 201, 0.25);
+        }
+      }
+
+      .a1 {
+        animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+      }
+      .a2 {
+        animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+      }
+      .a3 {
+        animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+      }
+      .a4 {
+        animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.37s both;
+      }
+      .a5 {
+        animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
+      }
+      .a6 {
+        animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.59s both;
+      }
+
+      /* ═══════ SHARED TEXT ═══════ */
+      .s-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--purple-bright);
+        margin-bottom: 0.5rem;
+      }
+      .s-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: clamp(1.85rem, 2.9vw, 2.75rem);
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+        margin-bottom: 0.55rem;
+      }
+      .s-sub {
+        font-size: clamp(0.9rem, 1.2vw, 1rem);
+        color: var(--muted);
+        font-weight: 300;
+        line-height: 1.75;
+        max-width: 540px;
+        margin-bottom: 1.8rem;
+      }
+
+      /* ═══════ SLIDE 1 — PORTADA ═══════ */
+      .cover-overline {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--purple-bright);
+        margin-bottom: 1.3rem;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        justify-content: center;
+      }
+      .cover-overline::before,
+      .cover-overline::after {
+        content: "";
+        flex: 1;
+        max-width: 36px;
+        height: 1px;
+      }
+      .cover-overline::before {
+        background: linear-gradient(90deg, transparent, var(--purple-bright));
+      }
+      .cover-overline::after {
+        background: linear-gradient(90deg, var(--purple-bright), transparent);
+      }
+
+      /* KEY FIX: títulos grandes nunca se salen — word-wrap + overflow hidden */
+      .cover-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        /* Tamaño más conservador para evitar overflow en pantallas de presentación */
+        font-size: clamp(2.6rem, 5.5vw, 5.8rem);
+        line-height: 0.96;
+        letter-spacing: -0.04em;
+        margin-bottom: 1.4rem;
+        width: 100%;
+        word-break: break-word;
+        overflow-wrap: break-word;
+      }
+      .cover-title .lw {
+        display: block;
+        color: #fff;
+      }
+      .cover-title .lg {
+        display: block;
+        background: linear-gradient(
+          90deg,
+          var(--purple),
+          var(--purple-bright) 50%,
+          rgba(195, 130, 255, 0.7)
+        );
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        animation: shimmer 4.5s linear infinite;
+      }
+
+      .cover-sub {
+        font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+        font-weight: 300;
+        color: rgba(255, 255, 255, 0.52);
+        max-width: 500px;
+        line-height: 1.75;
+        margin: 0 auto;
+      }
+
+      .cover-divider {
+        width: 48px;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--purple),
+          transparent
+        );
+        margin: 1.6rem auto;
+        border-radius: 2px;
+      }
+
+      .dot-pulse {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--purple-bright);
+        animation: pulseGlow 2.2s ease-in-out infinite;
+        flex-shrink: 0;
+      }
+
+      /* ═══════ SLIDE 2 — ENFOQUE ═══════ */
+      .approach-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.1rem;
+        width: 100%;
+        max-width: 1000px;
+      }
+      .acard {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 1.75rem 1.6rem;
+        position: relative;
+        overflow: hidden;
+        transition:
+          border-color 0.3s,
+          transform 0.3s;
+        cursor: default;
+      }
+      .acard::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--purple-bright),
+          transparent
+        );
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .acard:hover {
+        border-color: var(--border-p);
+        transform: translateY(-5px);
+      }
+      .acard:hover::after {
+        opacity: 1;
+      }
+      .acard-num {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 2.8rem;
+        line-height: 1;
+        color: rgba(144, 54, 201, 0.1);
+        position: absolute;
+        top: 0.9rem;
+        right: 1.1rem;
+        letter-spacing: -0.05em;
+        transition: color 0.3s;
+      }
+      .acard:hover .acard-num {
+        color: rgba(144, 54, 201, 0.2);
+      }
+      .cicon {
+        width: 50px;
+        height: 50px;
+        border-radius: 13px;
+        background: var(--purple-dim);
+        border: 1px solid rgba(144, 54, 201, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.2rem;
+      }
+      .cicon svg {
+        width: 22px;
+        height: 22px;
+        stroke: var(--purple-bright);
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .acard-title {
+        font-family: "Syne", sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-bottom: 0.65rem;
+        line-height: 1.3;
+      }
+      .acard-text {
+        font-size: 0.88rem;
+        color: var(--muted);
+        line-height: 1.75;
+        font-weight: 300;
+      }
+      .ctag {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 1rem;
+        padding: 0.25rem 0.65rem;
+        background: rgba(144, 54, 201, 0.08);
+        border: 1px solid rgba(144, 54, 201, 0.18);
+        border-radius: 100px;
+        font-size: 0.67rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--purple-bright);
+        text-transform: uppercase;
+      }
+
+      /* ═══════ SLIDE 3 — PROCESO ═══════ */
+      .proc-wrap {
+        display: flex;
+        gap: 3.5rem;
+        align-items: flex-start;
+        width: 100%;
+        max-width: 1000px;
+      }
+      .proc-left {
+        flex-shrink: 0;
+        width: 230px;
+        padding-top: 0.2rem;
+      }
+      .diff-box {
+        margin-top: 1.6rem;
+        padding: 1rem 1.2rem;
+        background: linear-gradient(
+          135deg,
+          rgba(144, 54, 201, 0.1),
+          rgba(144, 54, 201, 0.04)
+        );
+        border: 1px solid var(--border-p);
+        border-radius: 12px;
+      }
+      .diff-label {
+        font-size: 0.63rem;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--purple-bright);
+        margin-bottom: 0.4rem;
+      }
+      .diff-box p {
+        font-size: 0.83rem;
+        color: rgba(255, 255, 255, 0.6);
+        line-height: 1.65;
+        font-weight: 300;
+      }
+
+      .proc-list {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .proc-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 1.3rem;
+        position: relative;
+      }
+      .proc-item:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: 20px;
+        top: 43px;
+        bottom: 0;
+        width: 1px;
+        background: linear-gradient(
+          180deg,
+          rgba(144, 54, 201, 0.22),
+          transparent
+        );
+      }
+      .proc-n {
+        flex-shrink: 0;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--purple-dim);
+        border: 1px solid rgba(144, 54, 201, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 0.82rem;
+        color: var(--purple-bright);
+      }
+      .proc-c {
+        padding-bottom: 1.6rem;
+        flex: 1;
+      }
+      .proc-phase {
+        font-size: 0.63rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--purple-bright);
+        margin-bottom: 0.2rem;
+      }
+      .proc-title {
+        font-family: "Syne", sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-bottom: 0.28rem;
+        line-height: 1.25;
+      }
+      .proc-desc {
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-weight: 300;
+        line-height: 1.7;
+      }
+
+      /* ═══════ SLIDE 4 — STACK ═══════
+       FIX: segunda card NUNCA highlighted por defecto
+    ═══════════════════════════════ */
+      .stack-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.2rem;
+        width: 100%;
+        max-width: 1000px;
+      }
+      .scard {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 1.9rem 1.8rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.3s;
+      }
+      /* Solo la primera card tiene el highlight visual */
+      .scard.hl {
+        border-color: rgba(144, 54, 201, 0.35);
+        background: linear-gradient(
+          140deg,
+          rgba(144, 54, 201, 0.09) 0%,
+          var(--surface2) 55%
+        );
+      }
+      .scard.hl::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at top left,
+          rgba(144, 54, 201, 0.12),
+          transparent 60%
+        );
+        pointer-events: none;
+      }
+      .scard:hover {
+        border-color: rgba(144, 54, 201, 0.38);
+      }
+
+      .scard-hd {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+      .sicon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        background: var(--purple-dim);
+        border: 1px solid rgba(144, 54, 201, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sicon svg {
+        width: 20px;
+        height: 20px;
+        stroke: var(--purple-bright);
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .scard-title {
+        font-family: "Syne", sans-serif;
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.3;
+        padding-top: 0.1rem;
+      }
+      .scard-body {
+        font-size: 0.88rem;
+        color: var(--muted);
+        line-height: 1.8;
+        font-weight: 300;
+      }
+      .spill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.28rem 0.75rem;
+        border-radius: 100px;
+        background: rgba(144, 54, 201, 0.1);
+        border: 1px solid rgba(144, 54, 201, 0.2);
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--purple-bright);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-top: 1.2rem;
+      }
+
+      /* ═══════ SLIDE 5 — DIFERENCIAL ═══════ */
+      .why-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        width: 100%;
+        max-width: 920px;
+        margin-top: 1.3rem;
+      }
+      .wcard {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.45rem 1.55rem;
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+        transition:
+          border-color 0.3s,
+          transform 0.25s;
+      }
+      .wcard:hover {
+        border-color: var(--border-p);
+        transform: translateY(-3px);
+      }
+      .wicon {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: var(--purple-dim);
+        border: 1px solid rgba(144, 54, 201, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .wicon svg {
+        width: 18px;
+        height: 18px;
+        stroke: var(--purple-bright);
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .wcard-title {
+        font-family: "Syne", sans-serif;
+        font-size: 0.97rem;
+        font-weight: 700;
+        margin-bottom: 0.3rem;
+        line-height: 1.25;
+      }
+      .wcard-text {
+        font-size: 0.84rem;
+        color: var(--muted);
+        line-height: 1.7;
+        font-weight: 300;
+      }
+
+      /* ═══════ SLIDE 6 — SIGUIENTE PASO ═══════ */
+      /* KEY FIX: cta-title también con clamp conservador y word-wrap */
+      .cta-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: clamp(2.4rem, 5vw, 5rem);
+        letter-spacing: -0.04em;
+        line-height: 0.97;
+        margin-bottom: 1.3rem;
+        width: 100%;
+        word-break: break-word;
+        overflow-wrap: break-word;
+      }
+      .cta-title .lw {
+        display: block;
+        color: #fff;
+      }
+      .cta-title .lg {
+        display: block;
+        background: linear-gradient(
+          90deg,
+          var(--purple),
+          var(--purple-bright) 50%,
+          rgba(195, 130, 255, 0.7)
+        );
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        animation: shimmer 4.5s linear infinite;
+      }
+      .cta-text {
+        max-width: 560px;
+        font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+        font-weight: 300;
+        color: rgba(255, 255, 255, 0.52);
+        line-height: 1.8;
+        margin: 0 auto;
+      }
+      .cta-steps {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.8rem;
+        margin-top: 2.5rem;
+        flex-wrap: wrap;
+      }
+      .cstep {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.38rem;
+        padding: 1.1rem 1.5rem;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        min-width: 130px;
+      }
+      .cstep.now {
+        background: linear-gradient(
+          135deg,
+          rgba(144, 54, 201, 0.18),
+          rgba(144, 54, 201, 0.06)
+        );
+        border-color: rgba(144, 54, 201, 0.4);
+        animation: glowPulse 3s ease-in-out infinite;
+      }
+      .cstep-n {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--purple-dim);
+        border: 1px solid rgba(144, 54, 201, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Syne", sans-serif;
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: var(--purple-bright);
+      }
+      .cstep-label {
+        font-family: "Syne", sans-serif;
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #fff;
+      }
+      .cstep-sub {
+        font-size: 0.7rem;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        font-weight: 300;
+      }
+      .step-arr {
+        color: rgba(144, 54, 201, 0.5);
+        flex-shrink: 0;
+      }
+
+      /* CORNER DECO */
+      .ctl,
+      .cbr {
+        position: absolute;
+        width: 68px;
+        height: 68px;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .ctl {
+        top: 11%;
+        left: 8%;
+        border-top: 1px solid rgba(144, 54, 201, 0.22);
+        border-left: 1px solid rgba(144, 54, 201, 0.22);
+      }
+      .cbr {
+        bottom: 11%;
+        right: 8%;
+        border-bottom: 1px solid rgba(144, 54, 201, 0.22);
+        border-right: 1px solid rgba(144, 54, 201, 0.22);
+      }
+
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="progress-bar" style="width: 0%"></div>
+
+    <div id="slider">
+      <!-- ════════════════════════════════
+       SLIDE 1 — PORTADA
+  ════════════════════════════════ -->
+      <section class="slide" id="s1">
+        <header class="slide-header">
+          <div>
+            <img
+              src="./assets/logo-blanco.png"
+              alt="Ecentia"
+              class="logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.style.display = 'block';
+              "
+            />
+            <div class="logo-fallback" style="display: none">
+              ECEN<span>TIA</span>
+            </div>
+          </div>
+          <div class="header-right">
+            <span class="slide-tag">Metodología · 2026</span>
+            <span class="slide-count">01 / 06</span>
+          </div>
+        </header>
+        <div class="slide-body">
+          <div
+            class="glow"
+            style="
+              width: 680px;
+              height: 680px;
+              background: radial-gradient(
+                circle,
+                rgba(144, 54, 201, 0.23) 0%,
+                transparent 68%
+              );
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              animation: pulseGlow 5.5s ease-in-out infinite;
+            "
+          ></div>
+          <div
+            class="glow"
+            style="
+              width: 320px;
+              height: 320px;
+              background: radial-gradient(
+                circle,
+                rgba(144, 54, 201, 0.11) 0%,
+                transparent 70%
+              );
+              top: 15%;
+              right: 8%;
+            "
+          ></div>
+          <div
+            class="glow"
+            style="
+              width: 260px;
+              height: 260px;
+              background: radial-gradient(
+                circle,
+                rgba(144, 54, 201, 0.09) 0%,
+                transparent 70%
+              );
+              bottom: 15%;
+              left: 5%;
+            "
+          ></div>
+          <div class="grid-lines"></div>
+
+          <!-- KEY: max-width controlado + padding para que nada se corte -->
+          <div
+            class="cz"
+            style="
+              text-align: center;
+              width: 100%;
+              max-width: 800px;
+              padding: 0 1rem;
+            "
+          >
+            <p class="cover-overline a1">Agencia Digital · 2026</p>
+            <h1 class="cover-title a2">
+              <span class="lw">Desarrollo Web</span>
+              <span class="lg">Enterprise</span>
+            </h1>
+            <p class="cover-sub a3">
+              Metodología, arquitectura y mentalidad de producto.<br />
+              Así es como construimos proyectos digitales que duran.
+            </p>
+            <div class="cover-divider a4"></div>
+            <div
+              class="a5"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 0.55rem;
+                padding: 0.5rem 1.2rem;
+                border: 1px solid rgba(144, 54, 201, 0.32);
+                border-radius: 100px;
+                background: rgba(144, 54, 201, 0.08);
+                font-size: 0.82rem;
+                font-weight: 500;
+                color: rgba(255, 255, 255, 0.62);
+                letter-spacing: 0.04em;
+              "
+            >
+              <span class="dot-pulse"></span>
+              Ecentia · Reunión de Credenciales
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════
+       SLIDE 2 — NUESTRO ENFOQUE
+  ════════════════════════════════ -->
+      <section class="slide" id="s2">
+        <header class="slide-header">
+          <div>
+            <img
+              src="./assets/logo-blanco.png"
+              alt="Ecentia"
+              class="logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.style.display = 'block';
+              "
+            />
+            <div class="logo-fallback" style="display: none">
+              ECEN<span>TIA</span>
+            </div>
+          </div>
+          <div class="header-right">
+            <span class="slide-tag">Filosofía</span>
+            <span class="slide-count">02 / 06</span>
+          </div>
+        </header>
+        <div class="slide-body">
+          <div
+            class="glow"
+            style="
+              width: 480px;
+              height: 380px;
+              background: radial-gradient(
+                ellipse,
+                rgba(144, 54, 201, 0.14) 0%,
+                transparent 70%
+              );
+              top: -5%;
+              left: -5%;
+            "
+          ></div>
+          <div class="grid-lines"></div>
+
+          <div class="cz" style="width: 100%; max-width: 1000px">
+            <div class="a1" style="margin-bottom: 1.6rem">
+              <p class="s-label">Cómo entendemos un proyecto web</p>
+              <h2 class="s-title">Tres principios<br />no negociables</h2>
+              <p class="s-sub">
+                Cada decisión de diseño, código y estrategia pasa por estos tres
+                filtros. Sin excepción.
+              </p>
+            </div>
+
+            <div class="approach-grid">
+              <div class="acard a2">
+                <span class="acard-num">01</span>
+                <div class="cicon">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                  </svg>
+                </div>
+                <h3 class="acard-title">Diseño Centrado en el Usuario</h3>
+                <p class="acard-text">
+                  Investigación de comportamiento, mapas de flujo y prototipos
+                  testeados antes de escribir una línea de código. El usuario no
+                  miente; escuchamos sus datos.
+                </p>
+                <span class="ctag">UX Research · Prototyping</span>
+              </div>
+
+              <div class="acard a3">
+                <span class="acard-num">02</span>
+                <div class="cicon">
+                  <svg viewBox="0 0 24 24">
+                    <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                </div>
+                <h3 class="acard-title">
+                  Rendimiento como Ventaja Competitiva
+                </h3>
+                <p class="acard-text">
+                  Cada 100ms de mejora en carga impacta en conversiones.
+                  Obsesión por Core Web Vitals, lazy loading, optimización de
+                  assets y arquitecturas que escalan sin degradarse.
+                </p>
+                <span class="ctag">Performance · Lighthouse 95+</span>
+              </div>
+
+              <div class="acard a4">
+                <span class="acard-num">03</span>
+                <div class="cicon">
+                  <svg viewBox="0 0 24 24">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg>
+                </div>
+                <h3 class="acard-title">Alineado con Objetivos de Negocio</h3>
+                <p class="acard-text">
+                  No construimos webs bonitas: construimos motores de
+                  crecimiento. Cada decisión tiene un porqué medible —
+                  captación, retención, eficiencia operativa.
+                </p>
+                <span class="ctag">KPIs · Business Impact</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════
+       SLIDE 3 — PROCESO
+  ════════════════════════════════ -->
+      <section class="slide" id="s3">
+        <header class="slide-header">
+          <div>
+            <img
+              src="./assets/logo-blanco.png"
+              alt="Ecentia"
+              class="logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.style.display = 'block';
+              "
+            />
+            <div class="logo-fallback" style="display: none">
+              ECEN<span>TIA</span>
+            </div>
+          </div>
+          <div class="header-right">
+            <span class="slide-tag">Proceso</span>
+            <span class="slide-count">03 / 06</span>
+          </div>
+        </header>
+        <div class="slide-body">
+          <div
+            class="glow"
+            style="
+              width: 380px;
+              height: 480px;
+              background: radial-gradient(
+                ellipse,
+                rgba(144, 54, 201, 0.12) 0%,
+                transparent 70%
+              );
+              bottom: -8%;
+              right: 0;
+            "
+          ></div>
+          <div class="grid-lines"></div>
+
+          <div class="cz proc-wrap">
+            <div class="proc-left">
+              <p class="s-label a1">Nuestro proceso</p>
+              <h2
+                class="s-title a2"
+                style="font-size: clamp(1.65rem, 2.7vw, 2.4rem)"
+              >
+                De idea<br />a producto
+              </h2>
+
+              <div class="diff-box a3">
+                <p class="diff-label">¿Por qué funciona?</p>
+                <p>
+                  Sprints de 2 semanas, demos reales, entregables visibles desde
+                  el día 1 y comunicación sin filtros. Cero sorpresas, máxima
+                  predictibilidad.
+                </p>
+              </div>
+            </div>
+
+            <div class="proc-list">
+              <div class="proc-item a2">
+                <div class="proc-n">01</div>
+                <div class="proc-c">
+                  <p class="proc-phase">Fase Discovery</p>
+                  <h3 class="proc-title">Definición de Alcance y Objetivos</h3>
+                  <p class="proc-desc">
+                    Talleres de alineación, auditoría del contexto digital y
+                    KPIs medibles. Alcance, timeline y entregables cerrados
+                    antes de empezar.
+                  </p>
+                </div>
+              </div>
+              <div class="proc-item a3">
+                <div class="proc-n">02</div>
+                <div class="proc-c">
+                  <p class="proc-phase">Diseño</p>
+                  <h3 class="proc-title">Sistema de Diseño Mobile-First</h3>
+                  <p class="proc-desc">
+                    Diseño atómico, sistema de componentes reutilizables y
+                    prototipos interactivos. Todo validado antes de tocar el
+                    código.
+                  </p>
+                </div>
+              </div>
+              <div class="proc-item a4">
+                <div class="proc-n">03</div>
+                <div class="proc-c">
+                  <p class="proc-phase">Desarrollo</p>
+                  <h3 class="proc-title">Sprints Ágiles con Demos Reales</h3>
+                  <p class="proc-desc">
+                    Iteraciones cortas, feedback continuo y código revisado en
+                    cada pull request. El cliente ve progreso real, no
+                    PowerPoints.
+                  </p>
+                </div>
+              </div>
+              <div class="proc-item a5">
+                <div class="proc-n">04</div>
+                <div class="proc-c" style="padding-bottom: 0">
+                  <p class="proc-phase">Lanzamiento</p>
+                  <h3 class="proc-title">QA Exhaustivo y Go-Live Seguro</h3>
+                  <p class="proc-desc">
+                    Testing cross-browser, auditoría de rendimiento, plan de
+                    rollback y acompañamiento post-lanzamiento incluido. No
+                    entregamos y desaparecemos.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════
+       SLIDE 4 — STACK
+       FIX: solo primera card tiene .hl, segunda es normal
+  ════════════════════════════════ -->
+      <section class="slide" id="s4">
+        <header class="slide-header">
+          <div>
+            <img
+              src="./assets/logo-blanco.png"
+              alt="Ecentia"
+              class="logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.style.display = 'block';
+              "
+            />
+            <div class="logo-fallback" style="display: none">
+              ECEN<span>TIA</span>
+            </div>
+          </div>
+          <div class="header-right">
+            <span class="slide-tag">Tecnología</span>
+            <span class="slide-count">04 / 06</span>
+          </div>
+        </header>
+        <div class="slide-body">
+          <div
+            class="glow"
+            style="
+              width: 520px;
+              height: 520px;
+              background: radial-gradient(
+                circle,
+                rgba(144, 54, 201, 0.15) 0%,
+                transparent 65%
+              );
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+            "
+          ></div>
+          <div class="grid-lines"></div>
+
+          <div class="cz" style="width: 100%; max-width: 1000px">
+            <div class="a1" style="margin-bottom: 1.6rem">
+              <p class="s-label">Stack Tecnológico Agnóstico</p>
+              <h2 class="s-title">La herramienta correcta para cada reto</h2>
+              <p class="s-sub" style="margin-bottom: 0">
+                No dogmas. No modas. Elegimos la arquitectura que sirve al
+                negocio, no al revés.
+              </p>
+            </div>
+
+            <div class="stack-grid">
+              <!-- PRIMERA CARD: highlighted -->
+              <div class="scard hl a2">
+                <div class="scard-hd">
+                  <div class="sicon">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                    </svg>
+                  </div>
+                  <h3 class="scard-title">
+                    Web Corporativa<br />de Alto Rendimiento
+                  </h3>
+                </div>
+                <p class="scard-body">
+                  Cuando el proyecto prioriza
+                  <strong style="color: rgba(255, 255, 255, 0.9)"
+                    >velocidad extrema, SEO técnico de primer nivel y máxima
+                    seguridad</strong
+                  >
+                  sin requerir backend complejo, apostamos por arquitecturas
+                  modernas como
+                  <strong style="color: var(--purple-bright)"
+                    >Astro, Next.js o Nuxt</strong
+                  >
+                  con generación estática. El resultado: tiempos de carga por
+                  debajo de 1 segundo y posicionamiento orgánico que marca la
+                  diferencia.
+                </p>
+                <div class="spill">⚡ Core Web Vitals · SEO · Estático</div>
+              </div>
+
+              <!-- SEGUNDA CARD: sin highlight — .scard solo, sin .hl -->
+              <div class="scard a3">
+                <div class="scard-hd">
+                  <div class="sicon">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <path d="M8 21h8M12 17v4" />
+                    </svg>
+                  </div>
+                  <h3 class="scard-title">
+                    Ecosistemas Complejos<br />y Escalables
+                  </h3>
+                </div>
+                <p class="scard-body">
+                  Cuando el proyecto crece y requiere
+                  <strong style="color: rgba(255, 255, 255, 0.9)"
+                    >pasarelas de pago, portales de socios, gestión de usuarios
+                    o integraciones con sistemas de terceros</strong
+                  >, adaptamos el stack para garantizar
+                  <strong style="color: var(--purple-bright)"
+                    >seguridad, escalabilidad y mantenibilidad total</strong
+                  >. Arquitecturas headless, APIs robustas y pipelines CI/CD
+                  preparados para el crecimiento real.
+                </p>
+                <div class="spill">🔐 API · Auth · Cloud · Integraciones</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════
+       SLIDE 5 — POR QUÉ ECENTIA
+  ════════════════════════════════ -->
+      <section class="slide" id="s5">
+        <header class="slide-header">
+          <div>
+            <img
+              src="./assets/logo-blanco.png"
+              alt="Ecentia"
+              class="logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.style.display = 'block';
+              "
+            />
+            <div class="logo-fallback" style="display: none">
+              ECEN<span>TIA</span>
+            </div>
+          </div>
+          <div class="header-right">
+            <span class="slide-tag">Diferencial</span>
+            <span class="slide-count">05 / 06</span>
+          </div>
+        </header>
+        <div class="slide-body">
+          <div
+            class="glow"
+            style="
+              width: 460px;
+              height: 460px;
+              background: radial-gradient(
+                circle,
+                rgba(144, 54, 201, 0.16) 0%,
+                transparent 68%
+              );
+              top: 40%;
+              left: 55%;
+              transform: translate(-50%, -50%);
+            "
+          ></div>
+          <div class="grid-lines"></div>
+
+          <div class="cz" style="width: 100%; max-width: 920px">
+            <div class="a1" style="margin-bottom: 0.4rem">
+              <p class="s-label">Por qué Ecentia y no otra agencia</p>
+              <h2 class="s-title">Lo que nos separa del resto</h2>
+              <p class="s-sub" style="margin-bottom: 0">
+                Cuando evaluéis propuestas, esto es lo que distingue cómo
+                trabajamos del estándar del mercado.
+              </p>
+            </div>
+
+            <div class="why-grid">
+              <div class="wcard a2">
+                <div class="wicon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                    <path d="M2 17l10 5 10-5" />
+                    <path d="M2 12l10 5 10-5" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="wcard-title">
+                    Código limpio, nunca código desechable
+                  </h4>
+                  <p class="wcard-text">
+                    Lo que entregamos está pensado para durar y escalar. Code
+                    reviews obligatorios, documentación técnica incluida y cero
+                    dependencias innecesarias.
+                  </p>
+                </div>
+              </div>
+
+              <div class="wcard a3">
+                <div class="wicon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="wcard-title">
+                    Transparencia radical en cada sprint
+                  </h4>
+                  <p class="wcard-text">
+                    Acceso al repositorio, demos cada 2 semanas, tablero de
+                    tareas en tiempo real. Nunca una caja negra — el cliente
+                    sabe exactamente en qué punto está su proyecto.
+                  </p>
+                </div>
+              </div>
+
+              <div class="wcard a4">
+                <div class="wicon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="wcard-title">
+                    Obsesión por el resultado, no por las horas
+                  </h4>
+                  <p class="wcard-text">
+                    No cobramos por tiempo, medimos por impacto. Cada
+                    funcionalidad justifica su existencia con un objetivo de
+                    negocio concreto antes de desarrollarse.
+                  </p>
+                </div>
+              </div>
+
+              <div class="wcard a5">
+                <div class="wicon">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3" />
+                    <path
+                      d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="wcard-title">Stack sin vendor lock-in</h4>
+                  <p class="wcard-text">
+                    El proyecto es tuyo. Tecnologías abiertas, documentación
+                    completa y sin dependencias propietarias que aten el futuro
+                    a un solo proveedor.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════
+       SLIDE 6 — SIGUIENTE PASO
+  ════════════════════════════════ -->
+      <section class="slide" id="s6">
+        <header class="slide-header">
+          <div>
+            <img
+              src="./assets/logo-blanco.png"
+              alt="Ecentia"
+              class="logo-img"
+              onerror="
+                this.style.display = 'none';
+                this.nextElementSibling.style.display = 'block';
+              "
+            />
+            <div class="logo-fallback" style="display: none">
+              ECEN<span>TIA</span>
+            </div>
+          </div>
+          <div class="header-right">
+            <span class="slide-tag">Próximos Pasos</span>
+            <span class="slide-count">06 / 06</span>
+          </div>
+        </header>
+        <div class="slide-body">
+          <div
+            class="glow"
+            style="
+              width: 720px;
+              height: 720px;
+              background: radial-gradient(
+                circle,
+                rgba(144, 54, 201, 0.21) 0%,
+                transparent 65%
+              );
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              animation: pulseGlow 6s ease-in-out infinite;
+            "
+          ></div>
+          <div class="grid-lines"></div>
+          <div class="ctlc ctL"></div>
+          <div class="cbrc cbR"></div>
+          <!-- decorative corners via inline -->
+          <div
+            style="
+              position: absolute;
+              top: 11%;
+              left: 8%;
+              width: 68px;
+              height: 68px;
+              border-top: 1px solid rgba(144, 54, 201, 0.22);
+              border-left: 1px solid rgba(144, 54, 201, 0.22);
+              pointer-events: none;
+              z-index: 1;
+            "
+          ></div>
+          <div
+            style="
+              position: absolute;
+              bottom: 11%;
+              right: 8%;
+              width: 68px;
+              height: 68px;
+              border-bottom: 1px solid rgba(144, 54, 201, 0.22);
+              border-right: 1px solid rgba(144, 54, 201, 0.22);
+              pointer-events: none;
+              z-index: 1;
+            "
+          ></div>
+
+          <!-- KEY: max-width + padding para que el texto grande no se corte -->
+          <div
+            class="cz"
+            style="
+              text-align: center;
+              width: 100%;
+              max-width: 700px;
+              padding: 0 1rem;
+            "
+          >
+            <p class="s-label a1">Ahora os escuchamos</p>
+            <h2 class="cta-title a2">
+              <span class="lw">El siguiente paso</span>
+              <span class="lg">lo dais vosotros</span>
+            </h2>
+
+            <p class="cta-text a3">
+              Nuestro objetivo hoy es entender vuestras necesidades reales, los
+              retos actuales de vuestro proyecto digital y los objetivos
+              estratégicos para 2026.
+              <strong style="color: rgba(255, 255, 255, 0.85)">
+                A partir de aquí, diseñamos juntos la propuesta.</strong
+              >
+            </p>
+
+            <div class="cta-steps a4">
+              <div class="cstep now">
+                <div class="cstep-n">1</div>
+                <span class="cstep-label">Discovery</span>
+                <span class="cstep-sub">Escuchamos el reto</span>
+              </div>
+              <svg
+                class="step-arr"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+              <div class="cstep">
+                <div class="cstep-n">2</div>
+                <span class="cstep-label">Propuesta</span>
+                <span class="cstep-sub">Solución a medida</span>
+              </div>
+              <svg
+                class="step-arr"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+              <div class="cstep">
+                <div class="cstep-n">3</div>
+                <span class="cstep-label">Kickoff</span>
+                <span class="cstep-sub">Construimos juntos</span>
+              </div>
+            </div>
+
+            <p
+              class="a5"
+              style="
+                margin-top: 2rem;
+                font-size: 0.75rem;
+                color: rgba(255, 255, 255, 0.2);
+                letter-spacing: 0.1em;
+              "
+            >
+              ECENTIA · 2026
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- /slider -->
+
+    <!-- NAV -->
+    <nav id="nav">
+      <button class="nav-btn" id="btn-prev" aria-label="Anterior">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+      <div class="dot-nav" id="dots"></div>
+      <button class="nav-btn" id="btn-next" aria-label="Siguiente">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+    </nav>
+
+    <div class="kbd-hint">← → NAVEGAR</div>
+
+    <script>
+      (function () {
+        const TOTAL = 6;
+        let current = 0;
+        let animating = false;
+
+        const slides = document.querySelectorAll(".slide");
+        const dotsWrap = document.getElementById("dots");
+        const bar = document.getElementById("progress-bar");
+        const btnPrev = document.getElementById("btn-prev");
+        const btnNext = document.getElementById("btn-next");
+
+        /* Build dots */
+        for (let i = 0; i < TOTAL; i++) {
+          const d = document.createElement("div");
+          d.className = "dot" + (i === 0 ? " active" : "");
+          d.addEventListener("click", () => goTo(i));
+          dotsWrap.appendChild(d);
+        }
+
+        function syncUI(idx) {
+          bar.style.width = ((idx + 1) / TOTAL) * 100 + "%";
+          document
+            .querySelectorAll(".dot")
+            .forEach((d, i) => d.classList.toggle("active", i === idx));
+        }
+
+        function replayAnims(slide) {
+          /* replay by toggling animation names off and back on */
+          slide.querySelectorAll(".a1,.a2,.a3,.a4,.a5,.a6").forEach((el) => {
+            el.style.animation = "none";
+            void el.offsetWidth; /* force reflow */
+            el.style.animation = "";
+          });
+        }
+
+        function goTo(target) {
+          if (animating || target === current || target < 0 || target >= TOTAL)
+            return;
+          animating = true;
+
+          const outEl = slides[current];
+          const inEl = slides[target];
+          const fwd = target > current;
+
+          /* 1. Tag the outgoing slide for its exit direction */
+          outEl.classList.add(fwd ? "exit-up" : "exit-dn");
+
+          /* 2. After the exit CSS transition (300ms is enough) */
+          setTimeout(() => {
+            /* Clean up outgoing */
+            outEl.classList.remove("active", "exit-up", "exit-dn");
+            outEl.style.transform = "";
+            outEl.style.opacity = "";
+
+            /* Bring in incoming */
+            replayAnims(inEl);
+            inEl.classList.add("active");
+
+            current = target;
+            syncUI(current);
+
+            /* Release lock once entrance animation is nearly done */
+            setTimeout(() => {
+              animating = false;
+            }, 650);
+          }, 300);
+        }
+
+        const next = () => goTo(current + 1);
+        const prev = () => goTo(current - 1);
+
+        btnNext.addEventListener("click", next);
+        btnPrev.addEventListener("click", prev);
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight" || e.key === "ArrowDown") next();
+          if (e.key === "ArrowLeft" || e.key === "ArrowUp") prev();
+        });
+
+        /* Swipe */
+        let tx = 0;
+        document.addEventListener(
+          "touchstart",
+          (e) => {
+            tx = e.touches[0].clientX;
+          },
+          { passive: true },
+        );
+        document.addEventListener(
+          "touchend",
+          (e) => {
+            const dx = e.changedTouches[0].clientX - tx;
+            if (Math.abs(dx) > 45) {
+              dx < 0 ? next() : prev();
+            }
+          },
+          { passive: true },
+        );
+
+        /* Init */
+        slides[0].classList.add("active");
+        syncUI(0);
+      })();
+    </script>
+  </body>
+</html>
